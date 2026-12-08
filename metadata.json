@@ -1,0 +1,6 @@
+{
+  "name": "DecisionTrace AI Lite",
+  "description": "Business and Industry Decision Intelligence Platform — Every Business Decision Has a Story. Never Lose It.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

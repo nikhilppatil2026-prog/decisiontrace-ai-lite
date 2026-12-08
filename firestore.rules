@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'companyName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'companyName', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserDocument(data, userId, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'fileName', 'documentType', 'fileFormat',
+          'processingStatus', 'uploadedAt', 'uploadedBy', 'summary', 'rawExcerpt',
+          'extractedDecisionIds', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'fileName', 'documentType', 'fileFormat',
+          'processingStatus', 'uploadedAt', 'uploadedBy', 'summary', 'rawExcerpt',
+          'fullText', 'extractedDecisionIds', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 260
+        && data.documentType in [
+          'Business meeting minutes',
+          'Financial reports',
+          'Supplier quotations',
+          'Purchase orders',
+          'Project proposals',
+          'Business emails',
+          'Operational reports',
+          'Strategy documents'
+        ]
+        && data.fileFormat in ['PDF', 'DOCX', 'TXT', 'XLSX', 'TEXT']
+        && data.processingStatus in ['Analyzed', 'Processing', 'Failed']
+        && isValidDateStr(data.uploadedAt)
+        && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 160
+        && data.summary is string && data.summary.size() <= 2500
+        && data.rawExcerpt is string && data.rawExcerpt.size() <= 1500
+        && (!('fullText' in data) || (data.fullText is string && data.fullText.size() <= 12000))
+        && isBoundedStringList(data.extractedDecisionIds, 30)
+        && data.isDemo is bool && data.isDemo == false
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserDecision(data, userId, decisionId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'description', 'category', 'status',
+          'businessObjective', 'rationale', 'decisionMaker', 'department',
+          'alternativesConsidered', 'supportingEvidence', 'financialImplications',
+          'financialAmountUsd', 'expectedOutcome', 'outcomeStatus',
+          'sourceDocumentId', 'sourceDocumentTitle', 'decisionDate',
+          'risksIdentified', 'suppliers', 'projects', 'milestones', 'isDemo',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'description', 'category', 'status',
+          'businessObjective', 'rationale', 'decisionMaker', 'department',
+          'alternativesConsidered', 'supportingEvidence', 'financialImplications',
+          'financialAmountUsd', 'expectedOutcome', 'recordedOutcome', 'outcomeStatus',
+          'missingInformation', 'dateSource', 'sourceDocumentId', 'sourceDocumentTitle',
+          'decisionDate', 'risksIdentified', 'suppliers', 'projects', 'milestones',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.id == decisionId
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.description is string && data.description.size() <= 4000
+        && data.category in [
+          'Strategic Decisions',
+          'Financial Decisions',
+          'Procurement Decisions',
+          'Operational Decisions',
+          'Human Resource Decisions',
+          'Marketing Decisions',
+          'Project Management Decisions',
+          'Risk Management Decisions',
+          'Investment Decisions'
+        ]
+        && data.status in ['Approved', 'Rejected', 'Under Review', 'Implemented']
+        && data.businessObjective is string && data.businessObjective.size() <= 2000
+        && data.rationale is string && data.rationale.size() <= 4000
+        && data.decisionMaker is string && data.decisionMaker.size() <= 200
+        && data.department is string && data.department.size() <= 160
+        && isBoundedStringList(data.alternativesConsidered, 20)
+        && isBoundedStringList(data.supportingEvidence, 20)
+        && data.financialImplications is string && data.financialImplications.size() <= 1500
+        && data.financialAmountUsd is number
+        && data.financialAmountUsd >= -10000000000
+        && data.financialAmountUsd <= 10000000000
+        && data.expectedOutcome is string && data.expectedOutcome.size() <= 2500
+        && (!('recordedOutcome' in data) || (data.recordedOutcome is string && data.recordedOutcome.size() <= 3000))
+        && data.outcomeStatus in ['Recorded', 'Pending Review', 'Not Applicable (Rejected)']
+        && (!('missingInformation' in data) || isBoundedStringList(data.missingInformation, 20))
+        && (!('dateSource' in data) || data.dateSource in ['Documented in source', 'Recorded at upload'])
+        && isValidId(data.sourceDocumentId)
+        && data.sourceDocumentTitle is string && data.sourceDocumentTitle.size() >= 1 && data.sourceDocumentTitle.size() <= 300
+        && isValidDateStr(data.decisionDate)
+        && isBoundedStringList(data.risksIdentified, 20)
+        && isBoundedStringList(data.suppliers, 20)
+        && isBoundedStringList(data.projects, 20)
+        && data.milestones is list && data.milestones.size() <= 30
+        && (data.milestones.size() == 0 || (
+          data.milestones[0] is map
+          && data.milestones[0].id is string
+          && data.milestones[0].title is string
+          && data.milestones[0].title.size() <= 200
+        ))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId}/private/info {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'companyName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/documents/{documentId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(documentId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(documentId)
+        && isValidUserDocument(incoming(), userId, documentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(documentId)
+        && isValidUserDocument(incoming(), userId, documentId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().isDemo == existing().isDemo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['processingStatus', 'summary', 'extractedDecisionIds', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(documentId);
+    }
+
+    match /users/{userId}/decisions/{decisionId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(decisionId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(decisionId)
+        && isValidUserDecision(incoming(), userId, decisionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().isDemo == true && incoming().id.matches('^DEC-00[1-6]$') && incoming().sourceDocumentId.matches('^DOC-10[1-5]$'))
+          || existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(incoming().sourceDocumentId))
+        );
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(decisionId)
+        && isValidUserDecision(incoming(), userId, decisionId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().isDemo == existing().isDemo
+        && incoming().sourceDocumentId == existing().sourceDocumentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['recordedOutcome', 'outcomeStatus', 'status', 'milestones', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(decisionId);
+    }
+  }
+}

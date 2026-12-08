@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and personal workspace settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "companyName", "createdAt", "updatedAt"]
+    },
+    "UserDocument": {
+      "title": "UserDocument",
+      "description": "Uploaded or submitted corporate business document belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260
+        },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "Business meeting minutes",
+            "Financial reports",
+            "Supplier quotations",
+            "Purchase orders",
+            "Project proposals",
+            "Business emails",
+            "Operational reports",
+            "Strategy documents"
+          ]
+        },
+        "fileFormat": {
+          "type": "string",
+          "enum": ["PDF", "DOCX", "TXT", "XLSX", "TEXT"]
+        },
+        "processingStatus": {
+          "type": "string",
+          "enum": ["Analyzed", "Processing", "Failed"]
+        },
+        "uploadedAt": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "rawExcerpt": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "fullText": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "extractedDecisionIds": {
+          "type": "array"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "fileName",
+        "documentType",
+        "fileFormat",
+        "processingStatus",
+        "uploadedAt",
+        "uploadedBy",
+        "summary",
+        "rawExcerpt",
+        "extractedDecisionIds",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserDecision": {
+      "title": "UserDecision",
+      "description": "Structured business decision extracted from a user's document or annotated with post-decision outcomes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Strategic Decisions",
+            "Financial Decisions",
+            "Procurement Decisions",
+            "Operational Decisions",
+            "Human Resource Decisions",
+            "Marketing Decisions",
+            "Project Management Decisions",
+            "Risk Management Decisions",
+            "Investment Decisions"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Approved", "Rejected", "Under Review", "Implemented"]
+        },
+        "businessObjective": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "decisionMaker": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "alternativesConsidered": {
+          "type": "array"
+        },
+        "supportingEvidence": {
+          "type": "array"
+        },
+        "financialImplications": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "financialAmountUsd": {
+          "type": "number"
+        },
+        "expectedOutcome": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "recordedOutcome": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "outcomeStatus": {
+          "type": "string",
+          "enum": ["Recorded", "Pending Review", "Not Applicable (Rejected)"]
+        },
+        "missingInformation": {
+          "type": "array"
+        },
+        "dateSource": {
+          "type": "string",
+          "enum": ["Documented in source", "Recorded at upload"]
+        },
+        "sourceDocumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceDocumentTitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "decisionDate": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "risksIdentified": {
+          "type": "array"
+        },
+        "suppliers": {
+          "type": "array"
+        },
+        "projects": {
+          "type": "array"
+        },
+        "milestones": {
+          "type": "array"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "category",
+        "status",
+        "businessObjective",
+        "rationale",
+        "decisionMaker",
+        "department",
+        "alternativesConsidered",
+        "supportingEvidence",
+        "financialImplications",
+        "financialAmountUsd",
+        "expectedOutcome",
+        "outcomeStatus",
+        "sourceDocumentId",
+        "sourceDocumentTitle",
+        "decisionDate",
+        "risksIdentified",
+        "suppliers",
+        "projects",
+        "milestones",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "PII-isolated private profile document readable and writable strictly by the owning verified user."
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/UserDocument" },
+      "description": "Corporate documents uploaded and analyzed by the owning user."
+    },
+    "/users/{userId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/UserDecision" },
+      "description": "Business decisions extracted from the owning user's documents or outcome updates saved for their workspace."
+    }
+  }
+}
